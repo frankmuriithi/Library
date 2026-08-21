@@ -1,0 +1,35 @@
+# Render Blueprint — Library of Thoughts API
+# Dashboard: New → Blueprint → connect this repo
+services:
+  - type: web
+    name: library-of-thoughts-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: bash build.sh
+    startCommand: gunicorn config.wsgi:application --bind 0.0.0.0:$PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.0"
+      - key: DJANGO_DEBUG
+        value: "0"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: library-of-thoughts-db
+          property: connectionString
+      - key: DATABASE_SSL_REQUIRE
+        value: "1"
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: CSRF_TRUSTED_ORIGINS
+        sync: false
+      - key: DJANGO_ALLOWED_HOSTS
+        sync: false
+
+databases:
+  - name: library-of-thoughts-db
+    plan: free
+    databaseName: library
+    user: library
