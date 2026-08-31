@@ -4,13 +4,13 @@ import { EntranceDoor } from "@/components/EntranceDoor";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "The Library of Thoughts — Enter the Ancient Archive" },
+      { title: "The Wisdom Academy — Enter the Ancient Archive" },
       {
         name: "description",
         content:
           "Open the ancient doors and step into a personal digital library of scrolls — thoughts, philosophy, reflections and stories, preserved in candlelight.",
       },
-      { property: "og:title", content: "The Library of Thoughts — Enter the Ancient Archive" },
+      { property: "og:title", content: "The Wisdom Academy — Enter the Ancient Archive" },
       {
         property: "og:description",
         content:
