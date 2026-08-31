@@ -18,7 +18,7 @@ export function LibraryHeader() {
 
         <div className="text-center">
           <p className="gilded font-display text-lg leading-none sm:text-2xl">
-            The Library of Thoughts
+            The Wisdom Academy
           </p>
           <p className="mt-1 hidden font-fell text-xs italic text-muted-foreground sm:block">
             The keeper writes the scrolls · the readers give them life

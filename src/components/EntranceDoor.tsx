@@ -87,9 +87,9 @@ export function EntranceDoor() {
           className="gilded rise-in mt-4 text-4xl leading-tight sm:text-6xl md:text-7xl"
           style={{ animationDelay: "0.25s" }}
         >
-          The Library
+          The Wisdom
           <br />
-          of Thoughts
+          Academy
         </h1>
         <p
           className="rise-in mt-5 max-w-md font-body text-base leading-relaxed text-parchment/80 sm:text-lg"

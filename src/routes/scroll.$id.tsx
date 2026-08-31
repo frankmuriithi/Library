@@ -5,7 +5,7 @@ import { ArrowLeft, Feather, Heart, Send } from "lucide-react";
 import { toast } from "sonner";
 import { AtmospherePanel } from "@/components/AtmospherePanel";
 import { AccountControls } from "@/components/AccountControls";
-import { checkHeart, getScrollBySlug, leaveHeart, recordScrollRead } from "@/lib/scrolls.functions";
+import { checkHeart, getScrollBySlug, leaveHeart } from "@/lib/scrolls.functions";
 import { getLikerKey, useSessionUser } from "@/lib/session";
 import { FONT_CLASSES, FONT_SIZES, useAtmosphere } from "@/lib/atmosphere";
 
@@ -13,6 +13,9 @@ const scrollQuery = (slug: string) =>
   queryOptions({
     queryKey: ["scroll", slug],
     queryFn: () => getScrollBySlug({ data: { slug } }),
+    // Always hit the API on open so the backend can record the read
+    staleTime: 0,
+    gcTime: 0,
   });
 
 export const Route = createFileRoute("/scroll/$id")({
@@ -214,17 +217,7 @@ function ScrollReader() {
   const { data: scroll } = useSuspenseQuery(scrollQuery(id));
   const { atmosphere } = useAtmosphere();
 
-  useEffect(() => {
-    if (!scroll) return;
-    const key = `lot-read-${scroll.id}`;
-    try {
-      if (window.sessionStorage.getItem(key)) return;
-      window.sessionStorage.setItem(key, "1");
-    } catch {
-      /* record anyway */
-    }
-    void recordScrollRead({ data: { scrollId: scroll.id } }).catch(() => {});
-  }, [scroll]);
+  // Read count is recorded server-side in GET /scrolls/<slug>/ on every open.
 
   if (!scroll) return null;
   const paragraphs = (scroll.content as unknown as string[]) ?? [];

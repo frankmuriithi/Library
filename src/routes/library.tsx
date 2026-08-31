@@ -18,13 +18,13 @@ export const Route = createFileRoute("/library")({
   loader: ({ context }) => context.queryClient.ensureQueryData(scrollsQuery),
   head: () => ({
     meta: [
-      { title: "The Grand Hall — The Library of Thoughts" },
+      { title: "The Grand Hall — The Wisdom Academy" },
       {
         name: "description",
         content:
-          "Browse the wooden shelves of the Library of Thoughts: cabinets of thoughts, philosophy, reflections, ideas, knowledge and stories, each holding aged scrolls.",
+          "Browse the wooden shelves of the Wisdom Academy: cabinets of thoughts, philosophy, reflections, ideas, knowledge and stories, each holding aged scrolls.",
       },
-      { property: "og:title", content: "The Grand Hall — The Library of Thoughts" },
+      { property: "og:title", content: "The Grand Hall — The Wisdom Academy" },
       {
         property: "og:description",
         content: "Browse handcrafted shelves of aged scrolls and choose a manuscript to unroll.",

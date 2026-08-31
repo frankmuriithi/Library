@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Feather, KeyRound, Mail, ScrollText } from "lucide-react";
+import { Eye, EyeOff, Feather, KeyRound, Mail, ScrollText } from "lucide-react";
 import { toast } from "sonner";
 import { apiLogin, apiRegister, apiHealth, setSession } from "@/lib/api";
 import { getMyAccount } from "@/lib/desk.functions";
@@ -42,6 +42,7 @@ function AuthPage() {
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [apiUp, setApiUp] = useState<boolean | null>(null);
 
@@ -182,16 +183,32 @@ cd backend && bash run.sh
               >
                 PASSWORD
               </label>
-              <input
-                id="auth-password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                minLength={6}
-                placeholder="At least six characters"
-                className="parchment-input w-full rounded-sm px-3 py-2 font-body text-base"
-              />
+              <div className="relative">
+                <input
+                  id="auth-password"
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  minLength={6}
+                  placeholder="At least six characters"
+                  className="parchment-input w-full rounded-sm px-3 py-2 pr-10 font-body text-base"
+                  autoComplete={mode === "signup" ? "new-password" : "current-password"}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute inset-y-0 right-0 flex items-center px-3 text-ink-faded hover:text-ink"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  tabIndex={-1}
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
             </div>
             <button
               type="submit"
@@ -208,10 +225,6 @@ cd backend && bash run.sh
           </form>
 
           <div className="ornament-divider mx-auto mt-6 max-w-[200px] text-seal">❦</div>
-
-          <p className="mt-4 text-center font-fell text-xs italic text-ink-faded">
-            Demo keeper: keeper@library.local / keeper123
-          </p>
 
           <p className="mt-6 text-center font-fell text-xs italic text-ink-faded">
             Only wish to read?{" "}

@@ -46,12 +46,20 @@ def unique_slug(title: str) -> str:
 
 
 def is_keeper(user) -> bool:
+    if not user or not getattr(user, "is_authenticated", False):
+        return False
+    # Django superuser is the site admin and acts as library keeper
+    if getattr(user, "is_superuser", False):
+        return True
     return UserRole.objects.filter(user=user, role=UserRole.ROLE_KEEPER).exists()
 
 
 def find_keeper():
     role = UserRole.objects.filter(role=UserRole.ROLE_KEEPER).select_related("user").first()
-    return role.user if role else None
+    if role:
+        return role.user
+    # Fallback: first active superuser
+    return User.objects.filter(is_superuser=True, is_active=True).order_by("id").first()
 
 
 def user_id_str(user) -> str:
@@ -81,6 +89,7 @@ def register(request):
                 "id": str(user.id),
                 "email": user.email,
                 "display_name": user.profile.display_name,
+                "isKeeper": is_keeper(user),
             },
             "access": str(refresh.access_token),
             "refresh": str(refresh),
@@ -92,13 +101,29 @@ def register(request):
 @api_view(["POST"])
 @permission_classes([AllowAny])
 def login(request):
-    email = (request.data.get("email") or "").strip().lower()
+    # Frontend sends "email"; accept email address OR username (createsuperuser
+    # may set username differently from the Email field).
+    identifier = (request.data.get("email") or request.data.get("username") or "").strip()
     password = request.data.get("password") or ""
-    try:
-        user = User.objects.get(username=email)
-    except User.DoesNotExist:
+    if not identifier or not password:
         return Response({"detail": "Invalid credentials."}, status=status.HTTP_401_UNAUTHORIZED)
-    if not user.check_password(password):
+
+    user = None
+    # 1) Exact username match (case-sensitive, Django default)
+    try:
+        user = User.objects.get(username=identifier)
+    except User.DoesNotExist:
+        pass
+    # 2) Username case-insensitive
+    if user is None:
+        user = User.objects.filter(username__iexact=identifier).first()
+    # 3) Email field case-insensitive
+    if user is None:
+        user = User.objects.filter(email__iexact=identifier).first()
+
+    if user is None or not user.check_password(password):
+        return Response({"detail": "Invalid credentials."}, status=status.HTTP_401_UNAUTHORIZED)
+    if not user.is_active:
         return Response({"detail": "Invalid credentials."}, status=status.HTTP_401_UNAUTHORIZED)
     refresh = RefreshToken.for_user(user)
     return Response(
@@ -107,6 +132,7 @@ def login(request):
                 "id": str(user.id),
                 "email": user.email,
                 "display_name": user.profile.display_name,
+                "isKeeper": is_keeper(user),
             },
             "access": str(refresh.access_token),
             "refresh": str(refresh),
@@ -144,19 +170,34 @@ def get_scroll(request, slug):
         scroll = Scroll.objects.get(slug=slug)
     except Scroll.DoesNotExist:
         return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
+    # Every open/read of a scroll is counted (anonymous or signed-in).
+    Scroll.objects.filter(id=scroll.id).update(reads_count=F("reads_count") + 1)
+    scroll.refresh_from_db(fields=["reads_count"])
     return Response(ScrollDetailSerializer(scroll).data)
 
 
 @api_view(["POST"])
 @permission_classes([AllowAny])
 def record_read(request):
-    scroll_id = request.data.get("scrollId")
-    try:
-        scroll = Scroll.objects.get(id=scroll_id)
-    except (Scroll.DoesNotExist, ValueError):
+    """Optional explicit read ping. Accepts scrollId (UUID) or slug."""
+    scroll_id = request.data.get("scrollId") or request.data.get("scroll_id")
+    slug = request.data.get("slug")
+    scroll = None
+    if scroll_id:
+        try:
+            scroll = Scroll.objects.get(id=scroll_id)
+        except (Scroll.DoesNotExist, ValueError, TypeError):
+            scroll = None
+    if scroll is None and slug:
+        try:
+            scroll = Scroll.objects.get(slug=slug)
+        except Scroll.DoesNotExist:
+            scroll = None
+    if scroll is None:
         return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
     Scroll.objects.filter(id=scroll.id).update(reads_count=F("reads_count") + 1)
-    return Response({"ok": True})
+    scroll.refresh_from_db(fields=["reads_count"])
+    return Response({"ok": True, "reads_count": scroll.reads_count})
 
 
 @api_view(["GET"])
